@@ -9,6 +9,7 @@ export const tasks: Task[] = [
     dueDate: '2026-10-01',
     priority: 'high',
     tag: 'study',
+    tagName: 'Учёба',
   },
   {
     id: 't2',
@@ -18,6 +19,7 @@ export const tasks: Task[] = [
     dueDate: '2026-09-16',
     priority: 'high',
     tag: 'study',
+    tagName: 'Учёба',
   },
   {
     id: 't3',
@@ -27,6 +29,7 @@ export const tasks: Task[] = [
     dueDate: '2026-09-30',
     priority: 'high',
     tag: 'study',
+    tagName: 'Учёба',
   },
   {
     id: 't4',
@@ -36,6 +39,7 @@ export const tasks: Task[] = [
     dueDate: '2026-10-05',
     priority: 'medium',
     tag: 'personal',
+    tagName: 'Личное',
   },
   {
     id: 't5',
@@ -45,5 +49,6 @@ export const tasks: Task[] = [
     dueDate: '2026-10-08',
     priority: 'low',
     tag: 'home',
+    tagName: 'Дом',
   },
 ]

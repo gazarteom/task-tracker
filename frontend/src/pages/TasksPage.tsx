@@ -1,7 +1,8 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { TaskCard } from '../components/TaskCard'
-import type { Task, TaskStatus } from '../types/task'
+import { TaskFiltersForm } from '../components/TaskFiltersForm'
+import type { Task } from '../types/task'
+import type { TaskFilters } from '../types/taskFilters'
 
 type TasksLoad =
   | { status: 'idle' }
@@ -12,45 +13,27 @@ type TasksLoad =
 type TasksPageProps = {
   tasks: Task[]
   load: TasksLoad
+  filters: TaskFilters
+  onApply: (filters: TaskFilters) => void
   onRetry: () => void
 }
 
-export function TasksPage({ tasks, load, onRetry }: TasksPageProps) {
-  const [status, setStatus] = useState<TaskStatus | 'all'>('all')
-  const visibleTasks = tasks.filter(
-    (task) => status === 'all' || task.status === status,
-  )
+export function TasksPage({
+  tasks,
+  load,
+  filters,
+  onApply,
+  onRetry,
+}: TasksPageProps) {
+  const hasFilters =
+    filters.query !== '' || filters.status !== 'all' || filters.tagId !== 'all'
+  const pending = load.status === 'loading'
 
   return (
     <section>
       <h1>Мои задачи</h1>
       <Link to="/tasks/new">Добавить задачу</Link>
-      <div className="filter-row">
-        <label htmlFor="status-filter">Статус</label>
-        <select
-          id="status-filter"
-          value={status}
-          onChange={(event) => {
-            const next = event.target.value
-            if (
-              next === 'all' ||
-              next === 'todo' ||
-              next === 'in_progress' ||
-              next === 'done'
-            ) {
-              setStatus(next)
-            }
-          }}
-        >
-          <option value="all">Все</option>
-          <option value="todo">Запланировано</option>
-          <option value="in_progress">В работе</option>
-          <option value="done">Готово</option>
-        </select>
-        <button type="button" onClick={() => setStatus('all')}>
-          Сбросить фильтр
-        </button>
-      </div>
+      <TaskFiltersForm value={filters} pending={pending} onApply={onApply} />
       {load.status === 'loading' && <p role="status">Загружаем задачи…</p>}
       {load.status === 'error' && (
         <div>
@@ -60,13 +43,22 @@ export function TasksPage({ tasks, load, onRetry }: TasksPageProps) {
           </button>
         </div>
       )}
-      {load.status === 'success' && tasks.length === 0 && <p>Задач пока нет.</p>}
-      {load.status === 'success' &&
-        tasks.length > 0 &&
-        visibleTasks.length === 0 && <p>Нет задач с выбранным статусом.</p>}
-      {load.status === 'success' && visibleTasks.length > 0 && (
+      {load.status === 'success' && tasks.length === 0 && !hasFilters && (
+        <p>
+          Задач пока нет. <Link to="/tasks/new">Создайте первую</Link>.
+        </p>
+      )}
+      {load.status === 'success' && tasks.length === 0 && hasFilters && (
+        <div>
+          <p>Совпадений нет.</p>
+          <button type="button" onClick={() => onApply({ query: '', status: 'all', tagId: 'all' })}>
+            Сбросить фильтры
+          </button>
+        </div>
+      )}
+      {load.status === 'success' && tasks.length > 0 && (
         <div className="task-list">
-          {visibleTasks.map((task) => (
+          {tasks.map((task) => (
             <TaskCard key={task.id} task={task} />
           ))}
         </div>

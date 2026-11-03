@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { Task, TaskDraft, TaskStatus } from '../types/task'
+import type { TaskFilters } from '../types/taskFilters'
+import { emptyTaskFilters } from '../types/taskFilters'
 
 type TaskRow = {
   id: string
@@ -11,12 +13,19 @@ type TaskRow = {
   due_date: string
   priority: Task['priority']
   created_at: string
+  tags: { id: string; name: string } | null
 }
 
-const taskColumns =
-  'id, owner_id, tag_id, title, description, status, due_date, priority, created_at'
+const taskColumns = `
+  id, owner_id, tag_id, title, description,
+  status, due_date, priority, created_at,
+  tags(id, name)
+`
 
 function fromRow(row: TaskRow): Task {
+  if (!row.tags) {
+    throw new Error('У задачи нет связанного тега.')
+  }
   return {
     id: row.id,
     title: row.title,
@@ -25,6 +34,7 @@ function fromRow(row: TaskRow): Task {
     dueDate: row.due_date,
     priority: row.priority,
     tag: row.tag_id,
+    tagName: row.tags.name,
   }
 }
 
@@ -39,13 +49,20 @@ function toWrite(draft: TaskDraft) {
   }
 }
 
-export async function getTasks(): Promise<Task[]> {
-  const { data, error } = await supabase
+export async function getTasks(
+  filters: TaskFilters = emptyTaskFilters,
+): Promise<Task[]> {
+  let request = supabase
     .from('tasks')
     .select(taskColumns)
     .order('created_at', { ascending: false })
-    .overrideTypes<TaskRow[], { merge: false }>()
 
+  const query = filters.query.trim().slice(0, 100)
+  if (query) request = request.ilike('title', `%${query}%`)
+  if (filters.status !== 'all') request = request.eq('status', filters.status)
+  if (filters.tagId !== 'all') request = request.eq('tag_id', filters.tagId)
+
+  const { data, error } = await request.overrideTypes<TaskRow[], { merge: false }>()
   if (error) throw new Error(`Не удалось загрузить задачи: ${error.message}`)
   return data.map(fromRow)
 }

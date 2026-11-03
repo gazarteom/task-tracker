@@ -25,6 +25,7 @@ export function TaskCard({ task }: TaskCardProps) {
       <p>Срок: {task.dueDate}</p>
       <p>Статус: {statusLabel[task.status]}</p>
       <p>Приоритет: {priorityLabel[task.priority]}</p>
+      <p>Тег: {task.tagName}</p>
     </article>
   )
 }

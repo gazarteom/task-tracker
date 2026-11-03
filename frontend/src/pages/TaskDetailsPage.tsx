@@ -61,7 +61,7 @@ export function TaskDetailsPage({ tasks, onDelete }: TaskDetailsPageProps) {
       <p>Срок: {task.dueDate}</p>
       <p>Статус: {statusLabel[task.status]}</p>
       <p>Приоритет: {priorityLabel[task.priority]}</p>
-      <p>Тег: {task.tag || '—'}</p>
+      <p>Тег: {task.tagName || task.tag || '—'}</p>
       <p className="details-actions">
         <Link to={`/tasks/${task.id}/edit`}>Редактировать</Link>
         <Link to="/tasks">К списку задач</Link>

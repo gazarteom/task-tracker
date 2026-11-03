@@ -17,6 +17,8 @@ import {
 } from './services/tasks'
 import { supabase } from './lib/supabase'
 import type { Task, TaskDraft } from './types/task'
+import type { TaskFilters } from './types/taskFilters'
+import { emptyTaskFilters } from './types/taskFilters'
 import './App.css'
 
 type TasksLoad =
@@ -29,11 +31,12 @@ export default function App() {
   const auth = useAuth()
   const [tasks, setTasks] = useState<Task[]>([])
   const [tasksLoad, setTasksLoad] = useState<TasksLoad>({ status: 'idle' })
+  const [filters, setFilters] = useState<TaskFilters>(emptyTaskFilters)
   const userId =
     auth.status === 'authenticated' ? auth.session.user.id : null
 
-  async function reloadTasks() {
-    const next = await getTasks()
+  async function reloadTasks(nextFilters = filters) {
+    const next = await getTasks(nextFilters)
     setTasks(next)
     setTasksLoad({ status: 'success' })
   }
@@ -43,12 +46,13 @@ export default function App() {
     if (!userId) {
       setTasks([])
       setTasksLoad({ status: 'idle' })
+      setFilters(emptyTaskFilters)
       return
     }
     let active = true
     setTasks([])
     setTasksLoad({ status: 'loading' })
-    getTasks()
+    getTasks(filters)
       .then((next) => {
         if (!active) return
         setTasks(next)
@@ -68,7 +72,7 @@ export default function App() {
     return () => {
       active = false
     }
-  }, [userId, auth.status])
+  }, [userId, auth.status, filters])
 
   async function handleCreate(draft: TaskDraft): Promise<string> {
     const task = await createTask(draft)
@@ -91,6 +95,7 @@ export default function App() {
     if (error) throw error
     setTasks([])
     setTasksLoad({ status: 'idle' })
+    setFilters(emptyTaskFilters)
   }
 
   return (
@@ -114,9 +119,11 @@ export default function App() {
               <TasksPage
                 tasks={tasks}
                 load={tasksLoad}
+                filters={filters}
+                onApply={setFilters}
                 onRetry={() => {
                   setTasksLoad({ status: 'loading' })
-                  void reloadTasks().catch((error: unknown) => {
+                  void reloadTasks(filters).catch((error: unknown) => {
                     setTasksLoad({
                       status: 'error',
                       message:
