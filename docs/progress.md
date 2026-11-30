@@ -188,3 +188,23 @@ git log -1 --oneline
 ```bash
 git log -1 --oneline
 ```
+
+## Лабораторная работа 8 — Node API и экран сводки
+
+Результат: добавлен отдельный пакет `backend` на Express + TypeScript. Реализованы `GET /api/health` и `POST /api/summary/tasks`. Сервер проверяет JSON, считает active/completed/overdue и возвращает единый формат ошибок. На фронтенде появился экран «Сводка», который отправляет уже загруженный список задач и показывает загрузку / результат / ошибку.
+
+### Проверки
+
+1. `cd backend && npm run dev` — процесс слушает порт 3000.
+2. `http://localhost:3000/api/health` → `{"status":"ok"}`.
+3. На сайте открыть «Сводка», нажать «Рассчитать» — в Network виден POST `/api/summary/tasks`.
+4. Изменить задачу через CRUD и пересчитать — числа меняются.
+5. Остановить backend — на сводке появляется «API недоступен», формы CRUD продолжают работать.
+6. `npm test` в backend проходит.
+7. `npm run build` проходит и в backend, и во frontend.
+
+Коммит ЛР 8:
+
+```bash
+git log -1 --oneline
+```

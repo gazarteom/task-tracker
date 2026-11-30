@@ -14,6 +14,7 @@ export function AppLayout({ email, onSignOut }: AppLayoutProps) {
           <NavLink to="/tasks" end>
             Задачи
           </NavLink>
+          <NavLink to="/summary">Сводка</NavLink>
           <NavLink to="/tasks/new">Создать</NavLink>
         </nav>
         <p className="account-row">

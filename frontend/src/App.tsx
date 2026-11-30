@@ -1,3 +1,4 @@
+import { SummaryPage } from './pages/SummaryPage'
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './app/AppLayout'
@@ -136,6 +137,7 @@ export default function App() {
               />
             }
           />
+          <Route path="summary" element={<SummaryPage tasks={tasks} />} />
           <Route
             path="tasks/new"
             element={<NewTaskPage onCreate={handleCreate} />}
