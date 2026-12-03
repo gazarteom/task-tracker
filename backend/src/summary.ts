@@ -1,5 +1,7 @@
+export type TaskStatus = 'todo' | 'in_progress' | 'done'
+
 export type SummaryTask = {
-  status: 'todo' | 'in_progress' | 'done'
+  status: TaskStatus
   dueDate: string | null
 }
 

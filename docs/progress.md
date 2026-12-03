@@ -208,3 +208,56 @@ git log -1 --oneline
 ```bash
 git log -1 --oneline
 ```
+
+
+## Лабораторная работа 9 — React, Node и Supabase в одном сценарии
+
+Результат: продолжен проект Task Tracker из ЛР 8. Frontend берёт актуальный `access_token` из `Session` хука `useAuth` и передаёт его в `Authorization: Bearer ...`. Backend проверяет токен через `authClient.auth.getUser(token)`, кладёт подтверждённые `token` и `userId` только в `res.locals` текущего запроса. Декодирование JWT без проверки не используется.
+
+### Backend
+
+- Добавлен `@supabase/supabase-js` в backend и создан `backend/.env.example`. При запуске проверяются `SUPABASE_URL` и `SUPABASE_PUBLISHABLE_KEY`.
+- `backend/src/auth.ts`: middleware `requireUser`, отсутствующий и неверный токен дают 401.
+- `backend/src/supabase.ts`: отдельная фабрика `createUserClient(token)` с опцией `accessToken`; общего изменяемого data-клиента нет. Verifier-клиент используется только для `getUser`.
+- `POST /api/tasks`: runtime-валидация редактируемых полей, запрет `owner_id` и неизвестных полей, назначение `owner_id` из проверенного `user.id`, insert и select через пользовательский клиент, успешный ответ 201.
+- `GET /api/summary?from=...&to=...`: проверка календарного периода, загрузка задач из БД с применением RLS, постраничная выборка блоками по 500 строк и серверный расчёт прежних показателей. Часовой пояс расчёта просрочки — `Europe/Chisinau`.
+- Старый `POST /api/summary/:kind` удалён.
+- Ошибки Supabase преобразуются в безопасные 400, 404, 409 или 500; токен не попадает в URL или сообщения ошибок.
+
+### Frontend и сохранённый CRUD
+
+- Общий helper `apiFetch` отправляет Bearer token и обрабатывает 401.
+- Только `createTask` переведён на `POST /api/tasks`. После 201 запись возвращается в прежний формат модели и обновляется список. При ошибке форма сохраняет черновик.
+- `getTasks`, `updateTask`, `deleteTask` и загрузка тегов остаются прямыми запросами к Supabase под RLS, как допускает методичка.
+- Экран «Сводка» больше не передаёт массив задач. Он отправляет только `from` и `to`, а показатели получает от Node.
+
+### Окружение
+
+1. Скопировать `backend/.env.example` в `backend/.env`, указать `SUPABASE_URL` и `SUPABASE_PUBLISHABLE_KEY`.
+2. Заполнить `frontend/.env.local` по `frontend/.env.example`, используя URL и publishable key того же проекта Supabase.
+3. Сохранить backend lock-файл через `npm install` или `npm ci`.
+4. Миграции ЛР 5–7 и политики RLS должны быть применены в Supabase. Дополнительная миграция для этой работы не требуется: используются существующие таблицы, ограничения и политики ЛР 5–7.
+
+### Проверки сборки и сценарий демонстрации
+
+Локальные автоматические проверки: `cd backend && npm test`, `npm run typecheck`, `npm run build`; `cd frontend && npm run build`. Эти команды проверяют компиляцию, чистую бизнес-функцию и runtime-валидацию. Для полного интеграционного сценария необходимы реальные настройки Supabase и два тестовых аккаунта.
+
+1. Запустить backend и frontend; `/api/health` возвращает 200.
+2. Вызвать `POST /api/tasks` без Authorization и со случайной строкой: оба ответа 401.
+3. Войти аккаунтом A, создать задачу; в Network проверить `POST /api/tasks`, Bearer header и статус 201. Проверить появление строки в Supabase.
+4. Передать `owner_id` в body: API должен вернуть 400.
+5. Рассчитать сводку A за период и сравнить показатели с задачами аккаунта A.
+6. Войти аккаунтом B, создать свою задачу и убедиться, что B получает только собственную сводку.
+7. Выполнить почти одновременно запросы A и B: контексты не должны смешиваться.
+8. Убедиться, что чтение, обновление и удаление через прежний CRUD продолжают работать под RLS.
+9. Убедиться, что старый `POST /api/summary/tasks` больше не используется и неизвестный маршрут возвращает 404.
+
+Коммит ЛР 9:
+
+```bash
+git status
+git add .
+git diff --cached --stat
+git commit -m "Lab 9: connect Node API to Supabase"
+git push
+```

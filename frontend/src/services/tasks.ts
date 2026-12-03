@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase'
 import type { Task, TaskDraft, TaskStatus } from '../types/task'
 import type { TaskFilters } from '../types/taskFilters'
 import { emptyTaskFilters } from '../types/taskFilters'
+import { apiFetch } from '../lib/api'
 
 type TaskRow = {
   id: string
@@ -67,16 +68,22 @@ export async function getTasks(
   return data.map(fromRow)
 }
 
-export async function createTask(draft: TaskDraft): Promise<Task> {
-  const { data, error } = await supabase
-    .from('tasks')
-    .insert(toWrite(draft))
-    .select(taskColumns)
-    .single()
-    .overrideTypes<TaskRow, { merge: false }>()
-
-  if (error) throw new Error(`Не удалось создать задачу: ${error.message}`)
-  return fromRow(data)
+export async function createTask(
+  draft: TaskDraft,
+  accessToken: string,
+): Promise<Task> {
+  const row = await apiFetch<TaskRow>('/api/tasks', accessToken, {
+    method: 'POST',
+    body: JSON.stringify({
+      tagId: draft.tag,
+      title: draft.title,
+      description: draft.description,
+      status: draft.status,
+      dueDate: draft.dueDate,
+      priority: draft.priority,
+    }),
+  })
+  return fromRow(row)
 }
 
 export async function updateTask(id: string, draft: TaskDraft): Promise<void> {

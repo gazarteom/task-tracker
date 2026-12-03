@@ -7,7 +7,7 @@
 
 **Task Tracker** — личный список задач со сроками и приоритетами.
 
-Автор: Газ Артем Андреевич
+Автор: Газ А.А.  
 Группа: ФТ24ВР62ИВ
 
 ## Основной сценарий
@@ -20,21 +20,24 @@ Task Tracker помогает студенту вести личные зада�
 - TypeScript
 - Vite
 - React Router
-- Supabase (Auth и личные задачи)
-- Node.js + Express (сводка)
+- Supabase (Auth, личные задачи и RLS)
+- Node.js + Express + Supabase JS (создание задачи и серверная сводка)
 
 ## Версия Node.js
 
 `24.15.0` (файл `.node-version` в корне репозитория)
 
-## Что работает сейчас (ЛР 8)
+## Что реализовано (ЛР 9)
 
-- Всё из ЛР 7 (Auth + полный CRUD в Supabase)
-- Отдельный backend-процесс на Express
-- `GET /api/health`
-- `POST /api/summary/tasks` — считает active / completed / overdue по переданному списку
-- Экран «Сводка» на фронтенде
-- Понятные ошибки, если backend не запущен
+- Всё из ЛР 7: Supabase Auth, личные задачи, RLS, CRUD, связь с тегами и фильтры.
+- Отдельный Express + TypeScript backend.
+- `GET /api/health` — публичная проверка процесса.
+- `POST /api/tasks` — создаёт задачу через Node после проверки Bearer token.
+- `GET /api/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` — загружает личные строки из Supabase и считает сводку на сервере.
+- Отдельный Supabase data client для каждого HTTP-запроса.
+- Проверка входных данных, единый формат ошибок, постраничная загрузка сводки.
+- Чтение, обновление и удаление задач по-прежнему выполняются frontend напрямую через Supabase под RLS.
+- Временный маршрут `POST /api/summary/tasks` из ЛР 8 удалён.
 
 ## Переменные окружения
 
@@ -44,18 +47,24 @@ Task Tracker помогает студенту вести личные зада�
 - `VITE_SUPABASE_PUBLISHABLE_KEY`
 - `VITE_API_BASE_URL=http://localhost:3000`
 
-Backend читает (необязательно):
+Backend читает переменные из `backend/.env` (создайте копию `backend/.env.example`):
 
-- `PORT` (по умолчанию 3000)
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
 - `FRONTEND_ORIGIN` (по умолчанию `http://localhost:5173`)
+- `PORT` (по умолчанию 3000)
+
+Для frontend по-прежнему нужен `frontend/.env.local` с переменными из `frontend/.env.example`. Реальные `.env` и `.env.local` не коммитятся.
 
 ## Запуск двух процессов
+
+Сначала заполните `backend/.env` и `frontend/.env.local` своими URL и publishable key одного проекта Supabase.
 
 Терминал 1 (backend):
 
 ```bash
 cd backend
-npm ci
+npm install
 npm run dev
 ```
 
@@ -70,15 +79,12 @@ npm run dev
 Проверка:
 
 - http://localhost:3000/api/health → `{"status":"ok"}`
-- На сайте вкладка «Сводка» → кнопка «Рассчитать»
+- Создайте задачу в интерфейсе: в Network запрос должен идти на `POST /api/tasks`.
+- На вкладке «Сводка» выберите период и нажмите «Рассчитать»: запрос `GET /api/summary?from=...&to=...`.
 
 Откройте адрес из терминала (обычно `http://localhost:5173`).
 
-Если `npm ci` тянет пакеты с чужого адреса, выполните:
-
-```bash
-npm install --registry https://registry.npmjs.org/
-```
+Первый `npm install` в `backend` создаёт `backend/package-lock.json`; добавьте его в Git. После появления lock-файла для последующих чистых установок можно использовать `npm ci`. Если registry недоступен, сначала восстановите сетевое подключение к npm registry.
 
 ## Проверка сборки
 
@@ -88,4 +94,9 @@ npm install --registry https://registry.npmjs.org/
 npm run build
 npm run preview
 ```
+
+## Проверки ЛР 9
+
+В `backend` выполните `npm test`, затем `npm run typecheck` и `npm run build`. Во `frontend` выполните `npm run build`. Для полной интеграционной проверки нужны доступный проект Supabase, применённые миграции ЛР 5–7 и два тестовых аккаунта. Сценарий проверки двух аккаунтов и API описан в `docs/progress.md`.
+
 

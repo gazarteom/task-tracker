@@ -1,4 +1,3 @@
-import { SummaryPage } from './pages/SummaryPage'
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from './app/AppLayout'
@@ -8,6 +7,7 @@ import { TasksPage } from './pages/TasksPage'
 import { TaskDetailsPage } from './pages/TaskDetailsPage'
 import { NewTaskPage } from './pages/NewTaskPage'
 import { EditTaskPage } from './pages/EditTaskPage'
+import { SummaryPage } from './pages/SummaryPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { useAuth } from './hooks/useAuth'
 import {
@@ -76,7 +76,10 @@ export default function App() {
   }, [userId, auth.status, filters])
 
   async function handleCreate(draft: TaskDraft): Promise<string> {
-    const task = await createTask(draft)
+    if (auth.status !== 'authenticated') {
+      throw new Error('Сессия недействительна. Войдите снова.')
+    }
+    const task = await createTask(draft, auth.session.access_token)
     await reloadTasks()
     return task.id
   }
@@ -137,7 +140,15 @@ export default function App() {
               />
             }
           />
-          <Route path="summary" element={<SummaryPage tasks={tasks} />} />
+          <Route
+            path="summary"
+            element={
+              <SummaryPage
+                key={auth.status === 'authenticated' ? auth.session.user.id : 'guest'}
+                accessToken={auth.status === 'authenticated' ? auth.session.access_token : ''}
+              />
+            }
+          />
           <Route
             path="tasks/new"
             element={<NewTaskPage onCreate={handleCreate} />}

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { TaskDraft } from '../types/task'
 import { useTags } from '../hooks/useTags'
+import { Link } from 'react-router'
+import { ApiError } from '../lib/api'
 
 type TaskFormProps = {
   initialValues: TaskDraft
@@ -12,10 +14,20 @@ type TaskFormProps = {
 export function TaskForm(props: TaskFormProps) {
   const [draft, setDraft] = useState(() => ({ ...props.initialValues }))
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [showLoginLink, setShowLoginLink] = useState(false)
   const [pending, setPending] = useState(false)
   const { load, retry } = useTags()
   const tags = load.status === 'success' ? load.data : []
   const selectedTagExists = tags.some((tag) => tag.id === draft.tag)
+  const fieldLabels: Record<string, string> = {
+    tagId: 'Тег',
+    title: 'Название',
+    description: 'Описание',
+    status: 'Статус',
+    dueDate: 'Срок',
+    priority: 'Приоритет',
+  }
   const canSave = load.status === 'success' && selectedTagExists
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -40,6 +52,8 @@ export function TaskForm(props: TaskFormProps) {
       return
     }
     setError('')
+    setFieldErrors({})
+    setShowLoginLink(false)
     setPending(true)
     try {
       await props.onSave({ ...draft, title, description, tag: draft.tag })
@@ -49,6 +63,10 @@ export function TaskForm(props: TaskFormProps) {
           ? caught.message
           : 'Не удалось сохранить запись.',
       )
+      if (caught instanceof ApiError) {
+        setFieldErrors(caught.fields ?? {})
+        setShowLoginLink(caught.status === 401)
+      }
     } finally {
       setPending(false)
     }
@@ -164,6 +182,10 @@ export function TaskForm(props: TaskFormProps) {
       )}
 
       {error && <p role="alert">{error}</p>}
+      {Object.entries(fieldErrors).map(([field, message]) => (
+        <p key={field} role="alert">{fieldLabels[field] ?? field}: {message}</p>
+      ))}
+      {showLoginLink && <p><Link to="/auth">Перейти ко входу</Link></p>}
       <div className="form-actions">
         <button type="submit" disabled={!canSave || pending}>
           {pending ? 'Сохраняем…' : 'Сохранить'}

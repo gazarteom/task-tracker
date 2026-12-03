@@ -1,4 +1,4 @@
-import type { Task } from '../types/task'
+import { apiFetch } from '../lib/api'
 
 export type TaskSummary = {
   active: number
@@ -6,27 +6,11 @@ export type TaskSummary = {
   overdue: number
 }
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL
-
-export async function getTaskSummary(items: Task[]): Promise<TaskSummary> {
-  if (!apiBaseUrl) {
-    throw new Error('Не задан адрес API')
-  }
-
-  const response = await fetch(`${apiBaseUrl}/api/summary/tasks`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      items: items.map(({ status, dueDate }) => ({ status, dueDate })),
-    }),
-  })
-
-  const payload = await response.json().catch(() => null)
-  if (!response.ok) {
-    throw new Error(
-      payload?.error?.message ?? `Ошибка API: ${response.status}`,
-    )
-  }
-
-  return payload.data as TaskSummary
+export async function getTaskSummary(
+  accessToken: string,
+  from: string,
+  to: string,
+): Promise<TaskSummary> {
+  const query = new URLSearchParams({ from, to })
+  return apiFetch<TaskSummary>(`/api/summary?${query.toString()}`, accessToken)
 }
