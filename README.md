@@ -7,68 +7,41 @@
 
 **Task Tracker** — личный список задач со сроками и приоритетами.
 
-Автор: Газ А.А.  
+Автор: Газ Артем Андреевич
 Группа: ФТ24ВР62ИВ
-
-## Основной сценарий
-
-Task Tracker помогает студенту вести личные задачи. Пользователь добавляет задачу, указывает срок и приоритет, меняет статус и находит просроченные записи. Теги помогают группировать задачи.
 
 ## Стек
 
-- React
-- TypeScript
-- Vite
-- React Router
-- Supabase (Auth, личные задачи и RLS)
-- Node.js + Express + Supabase JS (создание задачи и серверная сводка)
+* React, TypeScript, Vite, React Router;
+* Supabase Auth, PostgreSQL и Row Level Security;
+* Node.js, Express и Supabase JS.
 
-## Версия Node.js
+## Основной функционал (ЛР 1–9)
 
-`24.15.0` (файл `.node-version` в корне репозитория)
+* Регистрация и вход через Supabase Auth.
+* Личные задачи, теги, фильтры и CRUD под защитой RLS.
+* Создание задачи через `POST /api/tasks` с проверкой Bearer token на Node API.
+* Личная сводка через `GET /api/summary?from=...\&to=...`.
+* Публичный `GET /api/health` для health check хостинга.
+* Проверка и нормализация входящих данных, единый формат ошибок.
 
-## Что реализовано (ЛР 9)
+Чтение, изменение и удаление задач и загрузка тегов по-прежнему выполняются frontend напрямую через Supabase под RLS. Создание задачи и серверная сводка выполняются через Node API.
 
-- Всё из ЛР 7: Supabase Auth, личные задачи, RLS, CRUD, связь с тегами и фильтры.
-- Отдельный Express + TypeScript backend.
-- `GET /api/health` — публичная проверка процесса.
-- `POST /api/tasks` — создаёт задачу через Node после проверки Bearer token.
-- `GET /api/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` — загружает личные строки из Supabase и считает сводку на сервере.
-- Отдельный Supabase data client для каждого HTTP-запроса.
-- Проверка входных данных, единый формат ошибок, постраничная загрузка сводки.
-- Чтение, обновление и удаление задач по-прежнему выполняются frontend напрямую через Supabase под RLS.
-- Временный маршрут `POST /api/summary/tasks` из ЛР 8 удалён.
+## Локальная разработка
 
-## Переменные окружения
+Требуется Node.js версии из `.node-version`.
 
-Файл `frontend/.env.local` (не коммитится):
+Скопируйте `backend/.env.example` в `backend/.env`, а `frontend/.env.example` в `frontend/.env.local`. Укажите URL и publishable key одного Supabase-проекта. Не коммитьте реальные env-файлы.
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
-- `VITE_API_BASE_URL=http://localhost:3000`
-
-Backend читает переменные из `backend/.env` (создайте копию `backend/.env.example`):
-
-- `SUPABASE_URL`
-- `SUPABASE_PUBLISHABLE_KEY`
-- `FRONTEND_ORIGIN` (по умолчанию `http://localhost:5173`)
-- `PORT` (по умолчанию 3000)
-
-Для frontend по-прежнему нужен `frontend/.env.local` с переменными из `frontend/.env.example`. Реальные `.env` и `.env.local` не коммитятся.
-
-## Запуск двух процессов
-
-Сначала заполните `backend/.env` и `frontend/.env.local` своими URL и publishable key одного проекта Supabase.
-
-Терминал 1 (backend):
+Backend, терминал 1:
 
 ```bash
 cd backend
-npm install
+npm ci
 npm run dev
 ```
 
-Терминал 2 (frontend):
+Frontend, терминал 2:
 
 ```bash
 cd frontend
@@ -76,27 +49,61 @@ npm ci
 npm run dev
 ```
 
-Проверка:
+Локальная проверка backend:
 
-- http://localhost:3000/api/health → `{"status":"ok"}`
-- Создайте задачу в интерфейсе: в Network запрос должен идти на `POST /api/tasks`.
-- На вкладке «Сводка» выберите период и нажмите «Рассчитать»: запрос `GET /api/summary?from=...&to=...`.
+```text
+http://localhost:3000/api/health
+```
 
-Откройте адрес из терминала (обычно `http://localhost:5173`).
+Ожидаемый ответ: `{"status":"ok"}`.
 
-Первый `npm install` в `backend` создаёт `backend/package-lock.json`; добавьте его в Git. После появления lock-файла для последующих чистых установок можно использовать `npm ci`. Если registry недоступен, сначала восстановите сетевое подключение к npm registry.
+## Production-сборка и тесты
 
-## Проверка сборки
-
-Остановите dev через Ctrl+C. Выполните в `frontend`:
+Backend:
 
 ```bash
+cd backend
+npm ci
+npm run typecheck
+npm test
+npm run build
+npm start
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm ci
 npm run build
 npm run preview
 ```
 
-## Проверки ЛР 9
+## Лабораторная работа 10 — публикация
 
-В `backend` выполните `npm test`, затем `npm run typecheck` и `npm run build`. Во `frontend` выполните `npm run build`. Для полной интеграционной проверки нужны доступный проект Supabase, применённые миграции ЛР 5–7 и два тестовых аккаунта. Сценарий проверки двух аккаунтов и API описан в `docs/progress.md`.
+Пошаговая инструкция для публикации backend как Render Web Service, frontend как Render Static Site, настройки production CORS, Vite build-time variables, Supabase Auth redirect URL и SPA fallback находится в [`docs/deployment.md`](docs/deployment.md).
 
+Для Render подготовлен Blueprint [`render.yaml`](render.yaml). Supabase URL, publishable key и публичные адреса сервисов задаются в настройках окружения Render; секреты не хранятся в YAML и Git.
+
+## Переменные окружения
+
+Backend (`backend/.env` локально или Environment в Render):
+
+* `SUPABASE\_URL` — URL проекта Supabase;
+* `SUPABASE\_PUBLISHABLE\_KEY` — публичный ключ проекта;
+* `FRONTEND\_ORIGIN` — точный frontend origin; несколько origin можно перечислить через запятую;
+* `PORT` — порт процесса, на хостинге задаётся платформой;
+* `HOST` — интерфейс прослушивания, по умолчанию `0.0.0.0`.
+
+Frontend (`frontend/.env.local` локально или build Environment в Render):
+
+* `VITE\_SUPABASE\_URL`;
+* `VITE\_SUPABASE\_PUBLISHABLE\_KEY`;
+* `VITE\_API\_BASE\_URL` — базовый публичный адрес backend без `/api`.
+
+Значения `VITE\_` попадают в клиентскую сборку во время `npm run build`; после их изменения frontend нужно пересобрать и redeploy. Не помещайте secret key, `service\_role`, пароли или пользовательские JWT в `VITE\_` переменные.
+
+## SQL
+
+Миграции находятся в `supabase/migrations/`, seed справочников — в `supabase/seed.sql`. Применяйте миграции по порядку и сверяйте RLS policies с фактической схемой Supabase.
 

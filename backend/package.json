@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "test": "npm run build && node --test dist"
+    "test": "npm run build && node --test dist/parse.test.js dist/summary.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.109.0",

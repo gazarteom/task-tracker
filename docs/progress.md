@@ -261,3 +261,37 @@ git diff --cached --stat
 git commit -m "Lab 9: connect Node API to Supabase"
 git push
 ```
+
+
+## Лабораторная работа 10 — публикация full-stack приложения
+
+Подготовлена production-конфигурация проекта:
+
+- Backend читает `PORT`, валидирует его и слушает `HOST` (по умолчанию `0.0.0.0`), как требуется web service hosting.
+- `GET /api/health` возвращает только `{ "status": "ok" }`.
+- CORS принимает точные origin из `FRONTEND_ORIGIN`; для локального и production адресов допускается явный список через запятую. Разрешены `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS` и заголовки `Authorization`, `Content-Type`.
+- Добавлен Render Blueprint для Node Web Service и Vite Static Site, включая SPA rewrite `/*` → `/index.html`.
+- Добавлена `docs/deployment.md` с командами build/start, переменными окружения, настройкой Supabase Auth URLs, тестированием чистого сеанса, второго аккаунта и проверкой секретов.
+
+Статус публикации: ожидает подключения Git-репозитория к Render, задания реальных URL и переменных окружения и прохождения публичного production smoke test. Публичные URL и commit hash нужно вписать после фактического deploy; они намеренно не выдуманы.
+
+### Локальные production-проверки
+
+После генерации `backend/package-lock.json` выполнить:
+
+```bash
+cd backend
+npm ci
+npm run typecheck
+npm test
+npm run build
+```
+
+```bash
+cd frontend
+npm ci
+npm run build
+npm run preview
+```
+
+Полная сдача ЛР10 засчитывается только после проверки публичных HTTPS frontend и API, регистрации/входа, создания через Node API, CRUD и фильтров, сводки, выхода, прямого открытия/обновления внутреннего URL и изоляции двух аккаунтов.
