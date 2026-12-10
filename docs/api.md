@@ -117,3 +117,25 @@ Content-Type: application/json
 | 500 | `INTERNAL_ERROR` | Непредвиденная ошибка или недоступность сервиса |
 
 Временный маршрут ЛР 8 `POST /api/summary/:kind` удалён. Клиент больше не отправляет серверу массив задач для расчёта.
+
+## Production deployment (Лабораторная 10)
+
+Публичный базовый адрес Node API:
+
+```text
+https://task-tracker-api-5tnz.onrender.com
+```
+
+Публичные маршруты:
+
+- Health check: `GET https://task-tracker-api-5tnz.onrender.com/api/health`
+- Создание задачи: `POST https://task-tracker-api-5tnz.onrender.com/api/tasks`
+- Личная сводка: `GET https://task-tracker-api-5tnz.onrender.com/api/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`
+
+Frontend опубликован по адресу:
+
+```text
+https://task-tracker-frontend-5664.onrender.com
+```
+
+В production frontend использует этот Node API через `VITE_API_BASE_URL`. Чтение/изменение/удаление задач и загрузка справочника тегов по-прежнему выполняются frontend напрямую через Supabase и ограничиваются RLS.

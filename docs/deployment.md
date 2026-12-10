@@ -2,7 +2,7 @@
 
 В этой инструкции используется Render: backend публикуется как Node.js Web Service, frontend — как Static Site. Используется тот же репозиторий и тот же Supabase-проект, что и в ЛР 9.
 
-> До завершения публикации значения в квадратных скобках ниже являются шаблонами. Не записывайте в этот файл API keys, пароли, access token или другие секреты.
+> Публикация выполнена через Render. Использованы публичные адреса ниже. Не записывайте в этот файл API keys, пароли, access token или другие секреты.
 
 ## 1. Проверка перед публикацией
 
@@ -52,7 +52,7 @@ npm run preview
 
 ## 2. Подготовка Git-репозитория
 
-Убедитесь, что изменения сохранены и отправлены в тот же Git-репозиторий, который использовался в предыдущих лабораторных:
+Используется тот же Git-репозиторий ЛР 1–9: `https://github.com/gazarteom/task-tracker`. Для публикации Render настроена отдельная ветка `lab10-deploy`; основная ветка `main` сохраняет историю ЛР 9. Перед финальным оформлением проверьте, что изменения ЛР 10 находятся в рабочей ветке:
 
 ```bash
 git status
@@ -65,6 +65,8 @@ git push
 Не добавляйте в Git `.env`, `.env.local`, пароли, access token, Supabase Secret key или `service_role`.
 
 ## 3. Публикация Node API в Render
+
+Создан Web Service `task-tracker-api` на бесплатном плане Render. Публичный адрес: `https://task-tracker-api-5tnz.onrender.com`. Бесплатный Web Service может переходить в состояние сна при бездействии, поэтому первый запрос после паузы может отвечать с задержкой.
 
 Создайте **New → Web Service**, подключите репозиторий проекта и задайте:
 
@@ -82,16 +84,16 @@ git push
 |---|---|
 | `SUPABASE_URL` | URL того же Supabase-проекта, который использует frontend |
 | `SUPABASE_PUBLISHABLE_KEY` | Publishable key этого Supabase-проекта |
-| `FRONTEND_ORIGIN` | Точный origin опубликованного frontend, например `https://имя-сайта.onrender.com` |
+| `FRONTEND_ORIGIN` | `https://task-tracker-frontend-5664.onrender.com` |
 
 `PORT` задаётся платформой автоматически. Приложение читает `process.env.PORT` и слушает `0.0.0.0`. Не зашивайте порт `3000` в production-настройки Render.
 
-Если адрес frontend ещё неизвестен, сначала создайте static site и затем вернитесь к `FRONTEND_ORIGIN`. Для локальной разработки допустимо перечислить несколько точных origin через запятую, например `https://имя-сайта.onrender.com,http://localhost:5173`. Не добавляйте путь или завершающий `/`.
+Если адрес frontend ещё неизвестен, сначала создайте static site и затем вернитесь к `FRONTEND_ORIGIN`. Для локальной разработки допустимо перечислить несколько точных origin через запятую, например `https://task-tracker-frontend-5664.onrender.com,http://localhost:5173`. Не добавляйте путь или завершающий `/`.
 
 После успешного deploy откройте:
 
 ```text
-https://<backend-host>/api/health
+https://task-tracker-api-5tnz.onrender.com/api/health
 ```
 
 Ожидаемый ответ:
@@ -103,6 +105,8 @@ https://<backend-host>/api/health
 Публичный health endpoint возвращает только статус процесса и не раскрывает переменные окружения или состояние пользователей.
 
 ## 4. Публикация React frontend как Static Site
+
+Создан Static Site `task-tracker-frontend`. Публичный адрес: `https://task-tracker-frontend-5664.onrender.com`.
 
 Создайте **New → Static Site**, подключите тот же репозиторий и задайте:
 
@@ -118,7 +122,7 @@ https://<backend-host>/api/health
 |---|---|
 | `VITE_SUPABASE_URL` | URL того же Supabase-проекта |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable key этого проекта |
-| `VITE_API_BASE_URL` | Публичный HTTPS URL backend без завершающего `/api`, например `https://имя-api.onrender.com` |
+| `VITE_API_BASE_URL` | `https://task-tracker-api-5tnz.onrender.com` (без `/api` в конце) |
 
 `VITE_` переменные встраиваются Vite в frontend во время сборки. После изменения любой из них обязательно выполните новый deploy/rebuild static site. Не помещайте в `VITE_` secret key, `service_role`, пароли или пользовательские токены.
 
@@ -134,35 +138,39 @@ https://<backend-host>/api/health
 
 ## 5. Синхронизация CORS
 
+Фактическое значение `FRONTEND_ORIGIN` в Render Backend: `https://task-tracker-frontend-5664.onrender.com`.
+
 Скопируйте реальный публичный адрес Static Site из Render. В настройках backend установите `FRONTEND_ORIGIN` равным этому адресу, без пути и завершающего слеша, например:
 
 ```text
-https://имя-сайта.onrender.com
+https://task-tracker-frontend-5664.onrender.com
 ```
 
 Если нужен одновременно локальный запуск, можно указать точные origin через запятую:
 
 ```text
-https://имя-сайта.onrender.com,http://localhost:5173
+https://task-tracker-frontend-5664.onrender.com,http://localhost:5173
 ```
 
 После изменения переменной сохраните настройки и дождитесь перезапуска backend. CORS разрешает браузеру обращаться к API с перечисленных origin; проверка токена `requireUser` и RLS остаются отдельными механизмами безопасности.
 
 ## 6. Настройка Supabase Auth redirect URL
 
+Фактическая конфигурация production: Site URL — `https://task-tracker-frontend-5664.onrender.com`; Redirect URL — `https://task-tracker-frontend-5664.onrender.com/**`. Для локальной разработки сохранены `http://localhost:5173/**` и `http://localhost:4173/**`.
+
 В Supabase Dashboard откройте **Authentication → URL Configuration**.
 
 Установите:
 
-- **Site URL** — точный публичный HTTPS адрес Static Site;
-- **Redirect URLs** — добавьте `https://имя-сайта.onrender.com/**`;
+- **Site URL** — `https://task-tracker-frontend-5664.onrender.com`;
+- **Redirect URLs** — `https://task-tracker-frontend-5664.onrender.com/**`;
 - для разработки можно сохранить `http://localhost:5173/**`.
 
 Используйте реальный выданный Render адрес, а не пример. Не отключайте подтверждение email для обхода неправильного redirect. Проверьте регистрацию нового пользователя, подтверждение email (если включено) и вход.
 
 ## 7. Проверка production-сценария
 
-Выполните проверку в приватном окне/чистом профиле и затем повторите с телефона или другого компьютера. Не используйте сохранённые токены из DevTools.
+Проверка выполнена в опубликованной версии и повторена с телефона. Не используйте сохранённые токены из DevTools.
 
 1. Откройте публичный frontend.
 2. Откройте внутренний маршрут напрямую, например `/tasks`, затем обновите страницу. Для проверки карточки откройте `/tasks/<id>`.
@@ -175,6 +183,16 @@ https://имя-сайта.onrender.com,http://localhost:5173
 9. Повторите основной путь с другого устройства без локальных процессов.
 
 В Network должны быть публичные HTTPS адреса, не `localhost`. Прямые операции чтения, изменения и удаления и загрузка тегов продолжают обращаться к Supabase напрямую и ограничиваются RLS; создание и сводка проходят через Node API.
+
+### Результат фактической проверки
+
+- Frontend: `https://task-tracker-frontend-5664.onrender.com` — сайт открывается по HTTPS, внутренние страницы работают при прямом открытии и обновлении.
+- Backend: `https://task-tracker-api-5tnz.onrender.com`; `GET /api/health` возвращает `{"status":"ok"}`.
+- Создание задачи через Node API проверено: `POST /api/tasks` возвращает `201`.
+- Сводка проверена: `GET /api/summary` возвращает `200`.
+- Регистрация, вход, выход, CRUD, связь с тегами и оба фильтра проверены.
+- Проверка двух аккаунтов пройдена: второй аккаунт видит только собственные записи; личная страница после выхода требует авторизацию.
+- Основной сценарий повторён на телефоне; приложение работает без локальных процессов.
 
 ## 8. Миграции и секреты
 
@@ -189,14 +207,15 @@ https://имя-сайта.onrender.com,http://localhost:5173
 
 ## 9. Финальная документация и Git
 
-После успешного deploy заполните фактические адреса ниже и обновите README и `docs/progress.md`:
+После успешного deploy обновите README и `docs/progress.md` фактическими данными:
 
-- Frontend: `https://<frontend-host>`
-- API health: `https://<backend-host>/api/health`
-- Repository: `<ссылка на Git-репозиторий>`
-- Deploy commit: `<hash>`
+- Frontend: `https://task-tracker-frontend-5664.onrender.com`
+- API health: `https://task-tracker-api-5tnz.onrender.com/api/health`
+- Repository: `https://github.com/gazarteom/task-tracker`
+- Ветка публикации Render: `lab10-deploy`
+- Первый подтверждённый production deploy: commit `080218e` — `https://github.com/gazarteom/task-tracker/commit/080218e`. Render отслеживает ветку `lab10-deploy` и автоматически запускает новый deploy после последующих push.
 
-Затем выполните:
+После окончательной проверки документации и кода выполните в корне репозитория:
 
 ```bash
 git status
