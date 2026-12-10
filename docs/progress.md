@@ -261,3 +261,77 @@ git diff --cached --stat
 git commit -m "Lab 9: connect Node API to Supabase"
 git push
 ```
+
+
+## Лабораторная работа 10 — публикация full-stack приложения
+
+Результат: Task Tracker опубликован на Render из того же Git-репозитория, что использовался в предыдущих лабораторных работах. Для публикации создана временная ветка `lab10-deploy`; основная ветка `main` не изменялась в ходе промежуточной публикации.
+
+### Production-конфигурация
+
+- Backend опубликован как Render Web Service `task-tracker-api`.
+- Frontend опубликован как Render Static Site `task-tracker-frontend`.
+- Для backend задан бесплатный план Render (`plan: free`).
+- Backend читает `PORT`, валидирует его и слушает `HOST` (по умолчанию `0.0.0.0`).
+- `GET /api/health` возвращает только `{ "status": "ok" }`.
+- CORS принимает точные origin из `FRONTEND_ORIGIN`; разрешены `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS` и заголовки `Authorization`, `Content-Type`.
+- Для SPA настроен rewrite `/*` → `/index.html`.
+- Frontend использует публичный URL Node API без завершающего `/api`; после изменения `VITE_` переменных выполнена новая production-сборка / redeploy.
+- Supabase Auth настроен на production Site URL и разрешённый redirect URL; локальные redirect URL сохранены для разработки.
+
+### Публичные адреса
+
+- Frontend: https://task-tracker-frontend-5664.onrender.com
+- Backend API: https://task-tracker-api-5tnz.onrender.com
+- Health check: https://task-tracker-api-5tnz.onrender.com/api/health
+- GitHub repository: https://github.com/gazarteom/task-tracker
+- Render Blueprint: `task-tracker-lab10`
+- Ветка публикации: `lab10-deploy`
+- Последний подтверждённый Render deploy commit: `080218e` (`Lab 10: use free Render plan`).
+
+### Локальные production-проверки
+
+В клонированном Git-репозитории выполнены:
+
+1. `cd backend && npm ci` — успешно.
+2. `npm run typecheck` — успешно.
+3. `npm test` — 7 тестов пройдены, 0 ошибок.
+4. `npm run build` — успешно.
+5. `cd frontend && npm ci` — успешно.
+6. `npm run build` — успешно.
+7. Backend запущен через `npm start`; локальный `/api/health` вернул `{ "status": "ok" }`.
+8. Frontend проверен через `npm run preview` на локальном Vite Preview.
+
+### Публичный production smoke test
+
+Публичный сценарий проверен на опубликованном сайте и дополнительно на телефоне:
+
+1. Публичный frontend открывается по HTTPS.
+2. Регистрация и вход нового пользователя работают.
+3. Создание задачи проходит через публичный Node API; `POST /api/tasks` возвращает `201`.
+4. Задачи загружаются и сохраняются после перезагрузки страницы.
+5. Редактирование и удаление задач работают.
+6. Фильтры по статусу и тегу работают совместно.
+7. `GET /api/summary?from=...&to=...` обращается к публичному API и возвращает `200`; сводка отображает активные, завершённые и просроченные задачи.
+8. Внутренний маршрут карточки задачи открывается напрямую и после обновления браузера.
+9. Второй аккаунт видит только собственные задачи; изоляция данных обеспечивается RLS.
+10. После выхода защищённый маршрут перенаправляет на страницу авторизации.
+11. Основной сценарий проверен с телефона; мобильный интерфейс отображается корректно.
+
+### Ограничения бесплатного хостинга
+
+Бесплатный Render Web Service может переходить в режим сна после периода бездействия. Первый запрос после простоя может выполняться с задержкой. Это ограничение тарифа хостинга, а не ошибка приложения.
+
+### Дальнейшие финальные действия
+
+Перед окончательной сдачей:
+
+1. Удалить временные диагностические `console.log` из `backend/src/auth.ts`, если они остались в рабочей копии.
+2. Проверить `git status`, `git diff --check` и отсутствие `.env`, `.env.local`, `node_modules`, `dist`, паролей, access token, Secret key и `service_role` в Git.
+3. Обновить README и `docs/deployment.md` фактическими адресами и командами.
+4. Выполнить финальный коммит по методичке:
+   `git commit -m "Lab 10: deploy full-stack application"`
+5. Отправить итоговые изменения в основную ветку после проверки веток и объединения завершённой работы.
+6. После итогового push проверить, что оба Render-сервиса завершили deploy, и повторить короткую проверку health, входа, создания задачи, сводки и SPA refresh.
+
+Полная функциональность ЛР 10 проверена на опубликованной версии. Финальное оформление документации и итоговый коммит остаются завершающими действиями.
